@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mumbai Life & Drive — Game Prototype</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101923;color:#f5f7fa;font:14px system-ui,Arial}header{padding:14px 16px;background:#172635;border-bottom:1px solid #34495a;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}h1{font-size:20px;margin:0}#stats{display:flex;gap:8px;flex-wrap:wrap}.chip{background:#263a4b;padding:7px 10px;border-radius:20px;border:1px solid #486174}main{max-width:1200px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}.stage{background:#1c2c36;border:1px solid #405665;border-radius:14px;overflow:hidden;position:relative}canvas{width:100%;display:block;touch-action:none}.overlay{position:absolute;inset:10px auto auto 10px;background:#101923c9;padding:8px 10px;border-radius:8px;font-size:12px}.side{display:flex;flex-direction:column;gap:10px}.panel{background:#1a2a38;border:1px solid #3a5263;border-radius:12px;padding:12px}.panel h2{font-size:15px;margin:0 0 8px}.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}button,select{background:#216bb0;color:white;border:0;border-radius:8px;padding:9px 10px;font-weight:650;cursor:pointer}button.alt{background:#3a4d5c}button.active{background:#e49a2e;color:#15191d}button:disabled{opacity:.4}select{max-width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.item{background:#263b4b;border:1px solid #4c6578;border-radius:9px;padding:8px;text-align:left;color:white}.item.selected{outline:2px solid #e5a63d}.small{color:#b7c7d1;font-size:12px;line-height:1.45}.row{display:flex;gap:6px;flex-wrap:wrap}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:210px;margin:auto}.controls button{padding:13px}.hidden{display:none}.notice{padding:9px;border-radius:8px;background:#293d4c;margin-top:8px;color:#d8e4eb}.list{max-height:210px;overflow:auto;display:grid;gap:5px}.footer{max-width:1200px;margin:0 auto;padding:0 12px 18px;color:#aab9c4;font-size:12px}@media(max-width:850px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}}@media(max-width:520px){.side{display:flex}.controls button{padding:10px}}
+</style></head>
+<body>
+<header><div><h1>🌆 Mumbai Life & Drive</h1><div class="small">Playable 2D open-world prototype • Version 2</div></div><div id="stats"><span class="chip" id="mode">🚗 Driving</span><span class="chip" id="speed">0 km/h</span><span class="chip" id="wallet">Wallet ₹2,500</span><span class="chip" id="weather">☀️ Clear</span></div></header>
+<main>
+<section class="stage"><canvas id="world" width="900" height="590"></canvas><div class="overlay" id="location">📍 Marine Drive • Mumbai-inspired map</div></section>
+<aside class="side">
+<div class="panel wide"><h2>🎮 Controls</h2><div class="small">Keyboard: W/A/S/D or arrow keys • E enter/exit • Space handbrake • H horn • R reset</div><div class="controls"><span></span><button data-k="ArrowUp">▲</button><span></span><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><div class="row"><button id="enter">Enter / Exit</button><button class="alt" id="horn">Horn</button><button class="alt" id="reset">Reset</button></div></div>
+<div class="panel"><h2>🗺️ City & Weather</h2><div class="row"><select id="place"><option>Marine Drive</option><option>Bandra</option><option>Juhu Beach</option><option>Gateway of India</option><option>Powai</option><option>Andheri</option><option>Worli Sea Link</option><option>Lower Parel</option></select><button id="go">Travel</button></div><div class="row" style="margin-top:7px"><select id="climate"><option>Clear</option><option>Rain</option><option>Fog</option><option>Night</option></select><button id="weatherBtn" class="alt">Apply</button></div></div>
+<div class="panel"><h2>🚘 Garage & Showroom</h2><div class="row"><button id="cars">Car showroom</button><button id="bikes" class="alt">Bike showroom</button></div><div id="showroom" class="list small" style="margin-top:8px">Your blue BMW-style personal sedan is selected. Browse the showroom to preview and purchase vehicles.</div></div>
+<div class="panel"><h2>👗 Character & Radio</h2><div class="row"><select id="outfit"><option>Street casual</option><option>Athletic basics</option><option>Evening chic</option><option>Sporty edge</option><option>Classic denim</option><option>Summer look</option><option>Urban jacket</option><option>Comfy lounge</option></select><button id="wear">Wear</button></div><div class="row" style="margin-top:7px"><select id="station"><option>Hindi Radio</option><option>Punjabi Radio</option><option>English Radio</option></select><button id="radio">Radio OFF</button></div><div class="small" id="radioText">Radio off. Stations use demo audio only; no commercial songs included.</div></div>
+<div class="panel wide"><h2>🎯 Missions & City Life</h2><div class="row"><button id="mission">Get a mission</button><button id="complete" class="alt">Complete mission</button><button id="villa" class="alt">Villa</button><button id="photo" class="alt">Photo pose</button></div><div class="notice" id="notice">Welcome! Drive around, explore, visit places and try a mission.</div></div>
+</aside></main>
+<div class="footer">This is a self-contained 2D prototype, not the full 3D photorealistic game. The supplied character face photo is not embedded into this prototype; the character is represented by a simple game avatar. Actual licensed 40–50-song playlists, full 3D vehicle interiors, full-scale Mumbai, and advanced animations would require a larger game-development build.</div>
+<script>
+(()=>{
+const cv=document.getElementById('world'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+const $=id=>document.getElementById(id),keys={};let driving=true,radio=false,weather='Clear',cash=2500,mission=null,carName='Blue BMW Personal Sedan',outfit='Street casual',place='Marine Drive',angle=-Math.PI/2,speed=0;
+let px=450,py=295,radioOsc=null,ac=null;
+const cars=['Blue BMW Personal Sedan (personal)','Lamborghini Huracán','Lamborghini Aventador','Lamborghini Revuelto','Ferrari 488 GTB','Ferrari F8 Tributo','Ferrari 296 GTB','Ferrari SF90 Stradale','Porsche 911 GT3 RS','Porsche 718 Cayman','McLaren 720S','McLaren Artura','Bugatti Chiron','Audi R8','Nissan GT-R','Mercedes-AMG GT','Chevrolet Corvette C8','Ford Mustang Dark Horse','Aston Martin Vantage'];
+const bikes=['BMW S 1000 RR','Ducati Panigale V4','Kawasaki Ninja ZX-10R','Yamaha YZF-R1','Suzuki Hayabusa','Honda CBR1000RR-R','Aprilia RSV4','KTM 1390 Super Duke','Triumph Speed Triple 1200','Ducati Streetfighter V4','Kawasaki Ninja H2','BMW M 1000 RR','Honda CBR650R','Yamaha MT-09','KTM RC 390','Triumph Daytona 660'];
+let traffic=[];const types=['car','taxi','bike','bus','truck'];
+for(let i=0;i<13;i++)traffic.push({x:Math.random()*900,y:i%2?262:340,a:i%2?0:Math.PI,t:types[i%5],v:.45+Math.random()*.65});
+function msg(s){$('notice').textContent=s}
+function beep(f=210,d=.15){try{ac=ac||new AudioContext();let o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';o.frequency.value=f;v.gain.value=.025;o.connect(v);v.connect(ac.destination);o.start();v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}}
+function car(x,y,a,t='car',main=false){g.save();g.translate(x,y);g.rotate(a);let w=t==='bus'?48:t==='truck'?46:t==='bike'?20:35,h=t==='bus'?23:t==='truck'?24:t==='bike'?10:18;g.fillStyle=main?'#167bc0':({car:'#d4dce2',taxi:'#f3c431',bike:'#ef754f',bus:'#d87937',truck:'#8da0ad'}[t]);g.fillRect(-w/2,-h/2,w,h);g.fillStyle='#243b4a';g.fillRect(-w*.17,-h*.36,w*.38,h*.72);g.fillStyle='#111';if(t!=='bike'){g.fillRect(-w*.28,-h*.55,8,5);g.fillRect(w*.2,-h*.55,8,5);g.fillRect(-w*.28,h*.35,8,5);g.fillRect(w*.2,h*.35,8,5)}g.restore()}
+function draw(){
+ g.fillStyle='#345640';g.fillRect(0,0,W,H);
+ // city blocks, park, mall, vendors
+ const blocks=[ [25,25,250,175,'#637a62','BANDRA MARKET'],[620,25,250,175,'#665d78','CITY MALL'],[25,405,250,155,'#47785a','CITY GARDEN'],[620,405,250,155,'#8a7153','STREET CAFÉ'],[300,25,260,175,'#786b58','RESIDENTIAL'],[300,405,260,155,'#52716a','SEAFRONT']];
+ blocks.forEach(b=>{g.fillStyle=b[3];g.fillRect(b[0],b[1],b[2],b[3]);g.fillStyle='#f1e8cf';g.font='bold 13px system-ui';g.fillText(b[4],b[0]+12,b[1]+22);for(let x=b[0]+20;x<b[0]+b[2]-12;x+=42)for(let y=b[1]+40;y<b[1]+b[3]-10;y+=37){g.fillStyle='#a7b7a2';g.fillRect(x,y,18,13)}});
+ g.fillStyle='#444e55';g.fillRect(0,225,W,150);g.fillRect(380,0,140,590);
+ g.strokeStyle='#e5d58a';g.lineWidth=3;g.setLineDash([22,17]);g.beginPath();g.moveTo(0,300);g.lineTo(W,300);g.moveTo(450,0);g.lineTo(450,H);g.stroke();g.setLineDash([]);
+ // sidewalk walkers
+ for(let i=0;i<22;i++){let x=(i*71+30)%900,y=i%2?211:390;g.fillStyle=i%3?'#e7c2a2':'#d4dce5';g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillStyle=['#e07b4c','#5a9aaf','#d4b54c'][i%3];g.fillRect(x-3,y+4,6,10)}
+ // vendor stands
+ [[115,210],[720,385],[565,210]].forEach((p,i)=>{g.fillStyle=['#c84e36','#d2a13d','#d16b45'][i];g.fillRect(p[0],p[1],28,14);g.fillStyle='#f5dfad';g.fillRect(p[0]+3,p[1]+14,22,9)});
+ traffic.forEach(t=>car(t.x,t.y,t.a,t.t));
+ if(driving)car(px,py,angle,'car',true);else{g.fillStyle='#f2c6a4';g.beginPath();g.arc(px,py-6,6,0,7);g.fill();g.fillStyle='#2575ad';g.fillRect(px-5,py,10,16)}
+ if(weather==='Rain'){g.strokeStyle='rgba(180,215,255,.35)';for(let i=0;i<80;i++){let x=(i*97+Date.now()*.15)%W,y=(i*53+Date.now()*.28)%H;g.beginPath();g.moveTo(x,y);g.lineTo(x-5,y+13);g.stroke()}}
+ if(weather==='Fog'){g.fillStyle='rgba(210,220,220,.32)';g.fillRect(0,0,W,H)}if(weather==='Night'){g.fillStyle='rgba(5,10,35,.42)';g.fillRect(0,0,W,H)}
+ g.fillStyle='white';g.font='bold 12px system-ui';g.fillText('YOU',px-12,py-18);
+ requestAnimationFrame(draw)
+}
+function tick(){
+ if(driving){if(keys.ArrowUp||keys.w)speed=Math.min(4,speed+.06);else if(keys.ArrowDown||keys.s)speed=Math.max(-1.5,speed-.08);else speed*=.98;if(keys.ArrowLeft||keys.a)angle-=.045*Math.max(.4,Math.abs(speed));if(keys.ArrowRight||keys.d)angle+=.045*Math.max(.4,Math.abs(speed));if(keys[' '])speed*=.9;px+=Math.cos(angle)*speed;py+=Math.sin(angle)*speed}
+ else{let dx=0,dy=0;if(keys.ArrowUp||keys.w)dy=-2.2;if(keys.ArrowDown||keys.s)dy=2.2;if(keys.ArrowLeft||keys.a)dx=-2.2;if(keys.ArrowRight||keys.d)dx=2.2;px+=dx;py+=dy;if(dx||dy)angle=Math.atan2(dy,dx)}
+ px=Math.max(12,Math.min(W-12,px));py=Math.max(12,Math.min(H-12,py));
+ traffic.forEach(t=>{t.x+=Math.cos(t.a)*t.v;t.y+=Math.sin(t.a)*t.v;if(t.x>940)t.x=-30;if(t.x< -30)t.x=940});
+ $('mode').textContent=driving?'🚗 Driving':'🚶 Walking';$('speed').textContent=Math.round(Math.abs(speed)*30)+' km/h';$('wallet').textContent='Wallet ₹'+cash.toLocaleString('en-IN');$('weather').textContent=({Clear:'☀️ Clear',Rain:'🌧️ Rain',Fog:'🌫️ Fog',Night:'🌙 Night'})[weather];
+}
+function loop(){tick();requestAnimationFrame(loop)}
+function toggle(){driving=!driving;speed=0;msg(driving?'You got into your blue personal car.':'You stepped out and can walk around the city.')}
+function renderShow(list,type){$('showroom').innerHTML='';list.forEach((name,i)=>{let b=document.createElement('button');b.className='item';b.textContent=name+(i===0&&type==='car'?' • Main car':'');b.onclick=()=>{if(type==='car'&&i===0){carName=name;msg('Your personal blue BMW-style car selected.')}else if(cash>= (type==='car'?1500:900)){cash-=type==='car'?1500:900;carName=name;msg(name+' purchased for the prototype garage!')}else msg('Not enough demo cash. Complete a mission first.');$('showroom').querySelectorAll('button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected')};$('showroom').appendChild(b)})}
+$('cars').onclick=()=>renderShow(cars,'car');$('bikes').onclick=()=>renderShow(bikes,'bike');
+$('enter').onclick=toggle;$('horn').onclick=()=>{beep(160,.2);msg('Horn!')};$('reset').onclick=()=>{px=450;py=295;angle=-Math.PI/2;speed=0;msg('Returned to your starting point.')};
+$('go').onclick=()=>{place=$('place').value;$('location').textContent='📍 '+place+' • Mumbai-inspired map';px=450;py=295;msg('Travelled to '+place+'.')};
+$('weatherBtn').onclick=()=>{weather=$('climate').value;msg('Weather changed to '+weather+'.')};
+$('wear').onclick=()=>{outfit=$('outfit').value;msg('Outfit selected: '+outfit)};
+$('radio').onclick=()=>{radio=!radio;$('radio').textContent=radio?'Radio ON':'Radio OFF';$('radioText').textContent=radio?$('station').value+' selected • demo station (no commercial tracks included).':'Radio off.';if(radio)beep(520,.25)};
+$('mission').onclick=()=>{mission={name:['Deliver a parcel near Bandra','Visit the Juhu Beach marker','Drive to the Gateway marker','Find the hidden cash bag'][Math.floor(Math.random()*4)],reward:500+Math.floor(Math.random()*500)};msg('Mission: '+mission.name+'. Press Complete mission to claim the demo reward.')};
+$('complete').onclick=()=>{if(mission){cash+=mission.reward;msg('Mission complete! ₹'+mission.reward+' added to your wallet.');mission=null}else msg('Get a mission first.')};
+$('villa').onclick=()=>msg('Villa hub preview: bedroom, walk-in closet, kitchen, bathroom, gym, pool, balcony and private garage are planned for a future 3D build.');
+$('photo').onclick=()=>{msg('Photo pose mode: character pose preview selected. Use your device screenshot to capture this prototype.');beep(700,.08)};
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='e')toggle();if(e.key.toLowerCase()==='h')beep(160,.2);if(e.key.toLowerCase()==='r')$('reset').click();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+renderShow(cars,'car');draw();loop();
+})();
+</script></body></html>
